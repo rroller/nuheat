@@ -1,0 +1,93 @@
+{
+  "application_credentials": {
+    "description": "OAuth application registration information is available in the [NuHeat OpenAPI documentation]({docs_url})."
+  },
+  "config": {
+    "abort": {
+      "already_configured": "Account is already configured",
+      "already_in_progress": "This is already being configured. Finish the existing configuration before starting again.",
+      "authorize_url_timeout": "Timeout while generating an authorization URL.",
+      "cannot_connect": "Unable to connect to NuHeat.",
+      "invalid_account_identity": "NuHeat authorization did not provide a valid account identity. No settings were changed.",
+      "invalid_auth": "NuHeat rejected the authorization.",
+      "migration_account_mismatch": "The linked NuHeat account does not contain this thermostat. No legacy settings were changed.",
+      "migration_failed": "NuHeat migration could not be completed. No legacy config entry was removed.",
+      "migration_successful": "NuHeat was reconnected successfully and matching legacy thermostats were consolidated.",
+      "missing_configuration": "Add Chemelex OAuth application credentials in Settings > Devices & services > Application credentials, then try again.",
+      "missing_credentials": "The integration requires application credentials.",
+      "no_url_available": "No URL available. For information about this error, [check the help section]({docs_url})",
+      "oauth_error": "Received invalid token data.",
+      "oauth_failed": "Error while obtaining access token.",
+      "oauth_implementation_unavailable": "No OAuth2 implementations are currently available.",
+      "oauth_timeout": "Timeout while resolving the OAuth token.",
+      "oauth_unauthorized": "OAuth authorization error while obtaining access token.",
+      "permission_denied": "NuHeat denied application permission. Verify the application has access; keep the existing entry and credentials.",
+      "rate_limited": "NuHeat is temporarily rate-limited. Wait for the cooldown and retry linking the existing entry.",
+      "reauth_account_mismatch": "The linked NuHeat account does not match the existing account.",
+      "reauth_successful": "NuHeat was reconnected successfully.",
+      "user_rejected_authorize": "Account linking rejected: {error}"
+    },
+    "step": {
+      "migration_confirm": {
+        "description": "{thermostat} uses the obsolete username/password API. Create a Home Assistant backup before continuing. Stored legacy credentials are retained until the NuHeat account and thermostat are validated, then removed after successful migration.",
+        "title": "Reconnect NuHeat"
+      },
+      "pick_implementation": {
+        "data": {
+          "implementation": "Application credentials"
+        },
+        "data_description": {
+          "implementation": "The credentials you want to use to authenticate."
+        },
+        "title": "Pick authentication method"
+      },
+      "reauth_confirm": {
+        "description": "The authorization for {account} has expired. Link the account again.",
+        "title": "Relink NuHeat"
+      }
+    }
+  },
+  "exceptions": {
+    "legacy_migration_required": {
+      "message": "This NuHeat entry must be reconnected through OAuth."
+    },
+    "permission_denied": {
+      "message": "NuHeat denied application permission. Verify application access; relinking the same application may not resolve it."
+    },
+    "rate_limited": {
+      "message": "NuHeat is rate-limited. Retry after {seconds} seconds; this command was not queued."
+    },
+    "request_failed": {
+      "message": "NuHeat could not confirm the command. Check the thermostat in the app before repeating it."
+    },
+    "request_timeout": {
+      "message": "NuHeat did not finish within the request deadline. The command outcome may be uncertain. Check the app before repeating it."
+    },
+    "target_temperature_required": {
+      "message": "Set a target temperature within the control range before selecting this hold mode. To exit Standby into the schedule, turn the thermostat on."
+    },
+    "unsupported_configuration_version": {
+      "message": "This NuHeat entry uses an unsupported configuration version. Restore a compatible backup before reconnecting. No account identity was changed."
+    },
+    "unsupported_preset": {
+      "message": "The preset {preset} is not supported by NuHeat."
+    },
+    "unsupported_state": {
+      "message": "NuHeat reported thermostat state {state}, which cannot be controlled safely. Refresh before retrying."
+    },
+    "write_unconfirmed": {
+      "message": "NuHeat accepted the command, but readback failed. Home Assistant will read the thermostat again; check the app before repeating the command."
+    }
+  },
+  "issues": {
+    "migration_cleanup_incomplete": {
+      "description": "NuHeat account migration succeeded, but one or more obsolete config entries could not be removed. Home Assistant will retry cleanup when the surviving NuHeat account loads. The migrated thermostats remain attached to the account entry. Restore a Home Assistant backup if cleanup cannot be completed.",
+      "title": "NuHeat migration cleanup is incomplete"
+    },
+    "migration_rollback_failed": {
+      "description": "Home Assistant could not completely restore local NuHeat registry or config-entry state after a migration failure. Stop retrying migration and restore the Home Assistant backup made before reconnecting NuHeat.",
+      "title": "NuHeat migration rollback needs manual recovery"
+    }
+  },
+  "title": "NuHeat"
+}
