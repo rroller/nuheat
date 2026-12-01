@@ -19,14 +19,9 @@ The integration requires Home Assistant 2026.10.0 or later. The built-in Marketp
 
 A NuHeat account login and a Chemelex-issued OAuth client are both required. The custom integration uses your local Application Credentials.
 
-## Move an existing NuHeat setup to NuHeat Connect
+## Switch from the built-in NuHeat integration
 
-Version 2.0 uses the `nuheat_connect` domain. It creates a separate Home Assistant entry from the built-in NuHeat integration and this repository’s 1.x releases.
-
-1. Create a Home Assistant backup and record the entity IDs and areas assigned to your thermostats.
-2. If you installed a 1.x release of this repository, remove its old integration entry, uninstall the 1.x package from Marketplace or HACS, and restart Home Assistant. Then install 2.x from the same repository. If you are using only the built-in integration, install NuHeat Connect alongside it and disable the old entry while you verify the new setup.
-3. Add Application Credentials for **NuHeat Connect** using the same Chemelex-issued client ID and secret, then link your NuHeat account again.
-4. Once the new thermostats appear, restore their areas and update dashboards and automations that reference the old devices. To keep an existing entity ID, free it by renaming or removing the old entity, then assign that ID to the new entity.
+NuHeat Connect creates its own integration entry. Back up Home Assistant and record your thermostat entity IDs before switching. After linking NuHeat Connect, disable the built-in entry and check your dashboards and automations. To keep an existing entity ID, free it by renaming the old entity, then assign the original ID to the new entity.
 
 ## Thermostat controls
 
