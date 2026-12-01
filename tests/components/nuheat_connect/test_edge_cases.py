@@ -21,24 +21,24 @@ from homeassistant.helpers.config_entry_oauth2_flow import (
     ImplementationUnavailableError,
 )
 
-from custom_components.nuheat.account_identity import (
+from custom_components.nuheat_connect.account_identity import (
     InvalidAccountSubjectError,
     account_subject_from_entry_data,
 )
-from custom_components.nuheat.application_credentials import (
+from custom_components.nuheat_connect.application_credentials import (
     async_get_description_placeholders,
 )
-from custom_components.nuheat.behavior import api_mode_for_hvac_mode
-from custom_components.nuheat.climate import NuHeatClimateEntity
-from custom_components.nuheat.const import DOMAIN
-from custom_components.nuheat.migration import (
+from custom_components.nuheat_connect.behavior import api_mode_for_hvac_mode
+from custom_components.nuheat_connect.climate import NuHeatClimateEntity
+from custom_components.nuheat_connect.const import DOMAIN
+from custom_components.nuheat_connect.migration import (
     CONF_MIGRATION_ANCHOR_ENTRY_ID,
     CONF_MIGRATION_SERIAL_NUMBER,
     CONF_MIGRATION_STATE,
     MIGRATION_STATE_PENDING_CLEANUP,
     OAUTH_CONFIG_ENTRY_VERSION,
 )
-from custom_components.nuheat.registry_migration import (
+from custom_components.nuheat_connect.registry_migration import (
     DeviceAssociationSnapshot,
     EntityAssociationSnapshot,
     RegistryMigrationError,
@@ -81,7 +81,7 @@ async def test_setup_implementation_unavailable(hass: HomeAssistant) -> None:
     entry.add_to_hass(hass)
     with (
         patch(
-            "custom_components.nuheat.async_get_config_entry_implementation",
+            "custom_components.nuheat_connect.async_get_config_entry_implementation",
             AsyncMock(side_effect=ImplementationUnavailableError),
         ),
     ):
@@ -142,18 +142,20 @@ async def test_api_access_token_callback_translation(
     coordinator.async_config_entry_first_refresh = first_refresh
     with (
         patch(
-            "custom_components.nuheat.async_get_config_entry_implementation",
+            "custom_components.nuheat_connect.async_get_config_entry_implementation",
             AsyncMock(return_value=MagicMock()),
         ),
-        patch("custom_components.nuheat.OAuth2Session", return_value=oauth_session),
-        patch("custom_components.nuheat.NuHeatClient", side_effect=make_api),
         patch(
-            "custom_components.nuheat.NuHeatCoordinator",
+            "custom_components.nuheat_connect.OAuth2Session", return_value=oauth_session
+        ),
+        patch("custom_components.nuheat_connect.NuHeatClient", side_effect=make_api),
+        patch(
+            "custom_components.nuheat_connect.NuHeatCoordinator",
             return_value=coordinator,
         ),
         patch.object(hass.config_entries, "async_forward_entry_setups", AsyncMock()),
         patch(
-            "custom_components.nuheat.async_resume_migration_cleanup",
+            "custom_components.nuheat_connect.async_resume_migration_cleanup",
             AsyncMock(),
         ),
     ):
@@ -223,11 +225,11 @@ def _registry_hass(entity_registry: MagicMock, device_registry: MagicMock):
     return (
         hass,
         patch(
-            "custom_components.nuheat.registry_migration.er.async_get",
+            "custom_components.nuheat_connect.registry_migration.er.async_get",
             return_value=entity_registry,
         ),
         patch(
-            "custom_components.nuheat.registry_migration.dr.async_get",
+            "custom_components.nuheat_connect.registry_migration.dr.async_get",
             return_value=device_registry,
         ),
     )

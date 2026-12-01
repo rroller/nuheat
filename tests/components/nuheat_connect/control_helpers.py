@@ -8,8 +8,8 @@ from pytest_homeassistant.common import async_fire_time_changed
 from homeassistant.components.climate import HVACMode
 from homeassistant.core import HomeAssistant
 
-from custom_components.nuheat.climate import NuHeatClimateEntity
-from custom_components.nuheat.const import (
+from custom_components.nuheat_connect.climate import NuHeatClimateEntity
+from custom_components.nuheat_connect.const import (
     PRESET_PERMANENT_HOLD,
     PRESET_RUN,
     PRESET_TEMPORARY_HOLD,

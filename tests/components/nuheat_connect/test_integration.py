@@ -41,18 +41,18 @@ from homeassistant.helpers.config_entry_oauth2_flow import (
 from homeassistant.setup import async_setup_component
 from homeassistant.util.json import load_json
 
-from custom_components.nuheat.application_credentials import (
+from custom_components.nuheat_connect.application_credentials import (
     async_get_auth_implementation,
 )
-from custom_components.nuheat.climate import NuHeatClimateEntity
-from custom_components.nuheat.const import (
+from custom_components.nuheat_connect.climate import NuHeatClimateEntity
+from custom_components.nuheat_connect.const import (
     AUTHORIZE_URL,
     DOMAIN,
     OAUTH_SCOPES,
     TOKEN_URL,
 )
-from custom_components.nuheat.coordinator import NuHeatCoordinator
-from custom_components.nuheat.migration import OAUTH_CONFIG_ENTRY_VERSION
+from custom_components.nuheat_connect.coordinator import NuHeatCoordinator
+from custom_components.nuheat_connect.migration import OAUTH_CONFIG_ENTRY_VERSION
 
 from .helpers import FakeOAuthImplementation, complete_oauth_flow, jwt_access_token
 
@@ -177,8 +177,24 @@ async def test_missing_local_credentials_without_cloud(hass: HomeAssistant) -> N
 
 
 async def test_local_credentials_without_cloud(hass: HomeAssistant) -> None:
-    """Make the locally registered OAuth application available for setup."""
+    """Require credentials registered for the new domain."""
     assert await async_setup_component(hass, "application_credentials", {})
+    # Simulate a credential saved when the former custom integration was installed.
+    with patch(
+        "homeassistant.components.application_credentials._get_platform",
+        return_value=True,
+    ):
+        await async_import_client_credential(
+            hass,
+            "nuheat",
+            ClientCredential("legacy-client", "legacy-secret"),
+        )
+    without_new_credentials = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    assert without_new_credentials["type"] is FlowResultType.ABORT
+    assert without_new_credentials["reason"] == "missing_credentials"
+
     await async_import_client_credential(
         hass,
         DOMAIN,
@@ -212,7 +228,7 @@ async def test_oauth_implementation_temporarily_unavailable(
 
 def test_oauth_translation_structure() -> None:
     """Test all OAuth aborts and the implementation picker are translated."""
-    translations = load_json("custom_components/nuheat/translations/en.json")
+    translations = load_json("custom_components/nuheat_connect/translations/en.json")
     strings = translations["config"]
     assert {
         "already_configured",
@@ -263,13 +279,13 @@ async def test_successful_oauth_setup(
 ) -> None:
     """Test successful OAuth account setup."""
     with (
-        patch("custom_components.nuheat.config_flow.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.config_flow.async_get_clientsession"),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.get_account",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.get_account",
             AsyncMock(return_value=Account("Owner@Example.com")),
         ),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.list_thermostats",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.list_thermostats",
             AsyncMock(return_value=[thermostat()]),
         ),
     ):
@@ -289,13 +305,13 @@ async def test_oauth_setup_uses_fallback_for_nullable_account_name(
 ) -> None:
     """A nullable documented userName does not prevent account setup."""
     with (
-        patch("custom_components.nuheat.config_flow.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.config_flow.async_get_clientsession"),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.get_account",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.get_account",
             AsyncMock(return_value=Account(None)),
         ),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.list_thermostats",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.list_thermostats",
             AsyncMock(return_value=[thermostat()]),
         ),
     ):
@@ -314,13 +330,13 @@ async def test_duplicate_account_is_prevented(
     entry = MockConfigEntry(domain=DOMAIN, data=oauth_data(), unique_id=ACCOUNT_SUBJECT)
     entry.add_to_hass(hass)
     with (
-        patch("custom_components.nuheat.config_flow.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.config_flow.async_get_clientsession"),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.get_account",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.get_account",
             AsyncMock(return_value=Account("Owner@Example.com")),
         ),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.list_thermostats",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.list_thermostats",
             AsyncMock(return_value=[thermostat()]),
         ),
     ):
@@ -352,9 +368,9 @@ async def test_account_lookup_failures(
     """Test account lookup failures are translated without token logging."""
     secret = jwt_access_token(ACCOUNT_SUBJECT, marker="must-not-be-logged")
     with (
-        patch("custom_components.nuheat.config_flow.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.config_flow.async_get_clientsession"),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.get_account",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.get_account",
             AsyncMock(side_effect=error),
         ),
     ):
@@ -384,13 +400,13 @@ async def test_successful_reauthentication(
     )
     entry.add_to_hass(hass)
     with (
-        patch("custom_components.nuheat.config_flow.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.config_flow.async_get_clientsession"),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.get_account",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.get_account",
             AsyncMock(return_value=Account("Renamed@Example.com")),
         ),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.list_thermostats",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.list_thermostats",
             AsyncMock(return_value=[thermostat()]),
         ),
     ):
@@ -469,13 +485,13 @@ async def test_reauthentication_rejects_wrong_account(
     )
     entry.add_to_hass(hass)
     with (
-        patch("custom_components.nuheat.config_flow.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.config_flow.async_get_clientsession"),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.get_account",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.get_account",
             AsyncMock(return_value=Account("Owner@Example.com")),
         ),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.list_thermostats",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.list_thermostats",
             AsyncMock(return_value=[thermostat()]),
         ),
     ):
@@ -504,13 +520,13 @@ async def test_same_username_with_different_subject_creates_distinct_account(
     )
     existing.add_to_hass(hass)
     with (
-        patch("custom_components.nuheat.config_flow.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.config_flow.async_get_clientsession"),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.get_account",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.get_account",
             AsyncMock(return_value=Account("Owner@Example.com")),
         ),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.list_thermostats",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.list_thermostats",
             AsyncMock(return_value=[thermostat()]),
         ),
     ):
@@ -545,13 +561,13 @@ async def test_missing_or_malformed_subject_aborts_without_api_calls(
     get_account = AsyncMock()
     list_thermostats = AsyncMock()
     with (
-        patch("custom_components.nuheat.config_flow.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.config_flow.async_get_clientsession"),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.get_account",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.get_account",
             get_account,
         ),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.list_thermostats",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.list_thermostats",
             list_thermostats,
         ),
     ):
@@ -696,14 +712,14 @@ async def test_refresh_token_rotation_is_stored(hass: HomeAssistant) -> None:
     entry.add_to_hass(hass)
     with (
         patch(
-            "custom_components.nuheat.async_get_config_entry_implementation",
+            "custom_components.nuheat_connect.async_get_config_entry_implementation",
             AsyncMock(return_value=FakeOAuthImplementation()),
         ),
         patch(
-            "custom_components.nuheat.NuHeatCoordinator.async_config_entry_first_refresh",
+            "custom_components.nuheat_connect.NuHeatCoordinator.async_config_entry_first_refresh",
             AsyncMock(),
         ),
-        patch("custom_components.nuheat.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.async_get_clientsession"),
         patch.object(hass.config_entries, "async_forward_entry_setups", AsyncMock()),
     ):
         assert await hass.config_entries.async_setup(entry.entry_id) is True
@@ -739,11 +755,11 @@ async def test_rejected_and_transient_refresh_tokens(
     entry.add_to_hass(hass)
     with (
         patch(
-            "custom_components.nuheat.async_get_config_entry_implementation",
+            "custom_components.nuheat_connect.async_get_config_entry_implementation",
             AsyncMock(return_value=FakeOAuthImplementation()),
         ),
         patch(
-            "custom_components.nuheat.OAuth2Session.async_ensure_token_valid",
+            "custom_components.nuheat_connect.OAuth2Session.async_ensure_token_valid",
             AsyncMock(side_effect=error),
         ),
     ):
@@ -776,12 +792,12 @@ async def test_setup_cloud_failure_is_retryable(hass: HomeAssistant) -> None:
     entry.add_to_hass(hass)
     with (
         patch(
-            "custom_components.nuheat.async_get_config_entry_implementation",
+            "custom_components.nuheat_connect.async_get_config_entry_implementation",
             AsyncMock(return_value=FakeOAuthImplementation()),
         ),
-        patch("custom_components.nuheat.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.async_get_clientsession"),
         patch(
-            "custom_components.nuheat.NuHeatClient.list_thermostats",
+            "custom_components.nuheat_connect.NuHeatClient.list_thermostats",
             AsyncMock(side_effect=NuHeatApiError("temporary cloud failure")),
         ),
     ):
@@ -822,8 +838,10 @@ async def test_config_flow_client_uses_access_token_callback(
             return [thermostat()]
 
     with (
-        patch("custom_components.nuheat.config_flow.async_get_clientsession"),
-        patch("custom_components.nuheat.config_flow.NuHeatClient", CallbackClient),
+        patch("custom_components.nuheat_connect.config_flow.async_get_clientsession"),
+        patch(
+            "custom_components.nuheat_connect.config_flow.NuHeatClient", CallbackClient
+        ),
     ):
         result = await complete_oauth_flow(
             hass, hass_client_no_auth, oauth_implementation()
@@ -844,13 +862,13 @@ async def test_reauth_with_malformed_stored_identity(
     )
     entry.add_to_hass(hass)
     with (
-        patch("custom_components.nuheat.config_flow.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.config_flow.async_get_clientsession"),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.get_account",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.get_account",
             AsyncMock(return_value=Account("Owner@Example.com")),
         ),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.list_thermostats",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.list_thermostats",
             AsyncMock(return_value=[thermostat()]),
         ),
     ):
@@ -876,13 +894,13 @@ async def test_new_setup_skips_malformed_existing_identity(
         version=3,
     ).add_to_hass(hass)
     with (
-        patch("custom_components.nuheat.config_flow.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.config_flow.async_get_clientsession"),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.get_account",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.get_account",
             AsyncMock(return_value=Account("Owner@Example.com")),
         ),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.list_thermostats",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.list_thermostats",
             AsyncMock(return_value=[thermostat()]),
         ),
     ):

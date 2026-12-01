@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-DOMAIN = "nuheat"
+DOMAIN = "nuheat_connect"
 CONF_SERIAL_NUMBER = "serial_number"
 AUTHORIZE_URL = "https://identity.nam.mynuheat.com/connect/authorize"
 TOKEN_URL = "https://identity.nam.mynuheat.com/connect/token"

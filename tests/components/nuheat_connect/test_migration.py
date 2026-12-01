@@ -46,8 +46,8 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.entity_registry import RegistryEntryDisabler
 
-from custom_components.nuheat.const import CONF_SERIAL_NUMBER, DOMAIN
-from custom_components.nuheat.migration import (
+from custom_components.nuheat_connect.const import CONF_SERIAL_NUMBER, DOMAIN
+from custom_components.nuheat_connect.migration import (
     CONF_MIGRATION_ANCHOR_ENTRY_ID,
     CONF_MIGRATION_SERIAL_NUMBER,
     CONF_MIGRATION_STATE,
@@ -74,7 +74,7 @@ from custom_components.nuheat.migration import (
     validate_migration_plan,
     verify_migration_plan_result,
 )
-from custom_components.nuheat.registry_migration import (
+from custom_components.nuheat_connect.registry_migration import (
     RegistryMigrationError,
     build_registry_snapshots,
     transfer_registry_ownership,
@@ -176,18 +176,18 @@ async def run_migration_flow(
         return thermostats
 
     with (
-        patch("custom_components.nuheat.config_flow.async_get_clientsession"),
-        patch("custom_components.nuheat.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.config_flow.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.async_get_clientsession"),
         patch(
-            "custom_components.nuheat.async_get_config_entry_implementation",
+            "custom_components.nuheat_connect.async_get_config_entry_implementation",
             AsyncMock(return_value=implementation),
         ),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.get_account",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.get_account",
             AsyncMock(return_value=Account(account)),
         ),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.list_thermostats",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.list_thermostats",
             autospec=True,
             side_effect=list_thermostats,
         ),
@@ -403,7 +403,7 @@ async def test_unreleased_oauth_schema_is_not_rewritten(
     original_title = entry.title
 
     with patch(
-        "custom_components.nuheat.async_setup_entry",
+        "custom_components.nuheat_connect.async_setup_entry",
         AsyncMock(return_value=None),
     ):
         assert await hass.config_entries.async_setup(entry.entry_id) is False
@@ -582,12 +582,12 @@ async def test_customized_entity_and_device_survive_initialization(
 
     with (
         patch(
-            "custom_components.nuheat.async_get_config_entry_implementation",
+            "custom_components.nuheat_connect.async_get_config_entry_implementation",
             AsyncMock(return_value=FakeOAuthImplementation()),
         ),
-        patch("custom_components.nuheat.async_get_clientsession", MagicMock()),
+        patch("custom_components.nuheat_connect.async_get_clientsession", MagicMock()),
         patch(
-            "custom_components.nuheat.NuHeatClient.list_thermostats",
+            "custom_components.nuheat_connect.NuHeatClient.list_thermostats",
             AsyncMock(return_value=[thermostat("ABC123")]),
         ),
     ):
@@ -760,9 +760,9 @@ async def test_oauth_and_api_failures_leave_legacy_state_unchanged(
     )
 
     with (
-        patch("custom_components.nuheat.config_flow.async_get_clientsession"),
+        patch("custom_components.nuheat_connect.config_flow.async_get_clientsession"),
         patch(
-            "custom_components.nuheat.config_flow.NuHeatClient.get_account",
+            "custom_components.nuheat_connect.config_flow.NuHeatClient.get_account",
             AsyncMock(side_effect=error),
         ),
     ):
@@ -851,10 +851,12 @@ async def test_direct_consolidation_reports_only_confirmed_serials(
 
     with (
         patch(
-            "custom_components.nuheat.migration._restart_anchor",
+            "custom_components.nuheat_connect.migration._restart_anchor",
             AsyncMock(),
         ),
-        patch("custom_components.nuheat.migration.verify_migration_plan_result"),
+        patch(
+            "custom_components.nuheat_connect.migration.verify_migration_plan_result"
+        ),
     ):
         result = await async_consolidate_legacy_entries(
             hass,
@@ -969,7 +971,7 @@ async def test_rollback_restores_loaded_existing_oauth_anchor(
 
     with (
         patch(
-            "custom_components.nuheat.migration._restart_anchor",
+            "custom_components.nuheat_connect.migration._restart_anchor",
             AsyncMock(side_effect=RuntimeError("synthetic reload failure")),
         ),
         patch.object(
@@ -1010,7 +1012,7 @@ async def test_rollback_leaves_originally_unloaded_anchor_unloaded(
 
     with (
         patch(
-            "custom_components.nuheat.migration._restart_anchor",
+            "custom_components.nuheat_connect.migration._restart_anchor",
             AsyncMock(side_effect=RuntimeError("synthetic reload failure")),
         ),
         patch.object(hass.config_entries, "async_setup", AsyncMock()) as setup,
@@ -1044,7 +1046,7 @@ async def test_rollback_loaded_state_restore_failure_creates_repair_issue(
 
     with (
         patch(
-            "custom_components.nuheat.migration._restart_anchor",
+            "custom_components.nuheat_connect.migration._restart_anchor",
             AsyncMock(side_effect=RuntimeError("synthetic reload failure")),
         ),
         patch.object(
@@ -1103,10 +1105,15 @@ async def test_pre_boundary_failures_restore_exact_local_state(
 
     with ExitStack() as stack:
         stack.enter_context(
-            patch("custom_components.nuheat.migration._restart_anchor", AsyncMock())
+            patch(
+                "custom_components.nuheat_connect.migration._restart_anchor",
+                AsyncMock(),
+            )
         )
         stack.enter_context(
-            patch("custom_components.nuheat.migration.verify_migration_plan_result")
+            patch(
+                "custom_components.nuheat_connect.migration.verify_migration_plan_result"
+            )
         )
         if failure_point == "entity":
             stack.enter_context(
@@ -1141,14 +1148,14 @@ async def test_pre_boundary_failures_restore_exact_local_state(
         elif failure_point == "reload":
             stack.enter_context(
                 patch(
-                    "custom_components.nuheat.migration._restart_anchor",
+                    "custom_components.nuheat_connect.migration._restart_anchor",
                     AsyncMock(side_effect=RuntimeError("synthetic reload failure")),
                 )
             )
         elif failure_point == "verification":
             stack.enter_context(
                 patch(
-                    "custom_components.nuheat.migration.verify_migration_plan_result",
+                    "custom_components.nuheat_connect.migration.verify_migration_plan_result",
                     side_effect=RuntimeError("synthetic verification failure"),
                 )
             )
@@ -1201,8 +1208,12 @@ async def test_later_cleanup_failure_is_resumable_after_restart(
         return await original_remove(entry_id)
 
     with (
-        patch("custom_components.nuheat.migration._restart_anchor", AsyncMock()),
-        patch("custom_components.nuheat.migration.verify_migration_plan_result"),
+        patch(
+            "custom_components.nuheat_connect.migration._restart_anchor", AsyncMock()
+        ),
+        patch(
+            "custom_components.nuheat_connect.migration.verify_migration_plan_result"
+        ),
         patch.object(
             hass.config_entries, "async_remove", side_effect=fail_second_remove
         ),
@@ -1269,8 +1280,12 @@ async def test_rollback_failure_creates_secret_free_repair_issue(
             "async_update_entity",
             side_effect=RuntimeError("synthetic registry failure"),
         ),
-        patch("custom_components.nuheat.migration._restart_anchor", AsyncMock()),
-        patch("custom_components.nuheat.migration.verify_migration_plan_result"),
+        patch(
+            "custom_components.nuheat_connect.migration._restart_anchor", AsyncMock()
+        ),
+        patch(
+            "custom_components.nuheat_connect.migration.verify_migration_plan_result"
+        ),
         pytest.raises(MigrationExecutionError),
     ):
         await execute_migration_plan(hass, plan, oauth_data=oauth_data())
@@ -1314,8 +1329,12 @@ async def test_restart_after_registry_transfer_converges_without_duplicates(
         thermostats=[thermostat(serial) for serial in plan.validated_serials],
     )
     with (
-        patch("custom_components.nuheat.migration._restart_anchor", AsyncMock()),
-        patch("custom_components.nuheat.migration.verify_migration_plan_result"),
+        patch(
+            "custom_components.nuheat_connect.migration._restart_anchor", AsyncMock()
+        ),
+        patch(
+            "custom_components.nuheat_connect.migration.verify_migration_plan_result"
+        ),
     ):
         result = await execute_migration_plan(hass, retry_plan, oauth_data=oauth_data())
 
@@ -1650,12 +1669,14 @@ async def test_rollback_failure_paths(case: str) -> None:
         else MagicMock()
     )
     with (
-        patch("custom_components.nuheat.migration.restore_registry_snapshots"),
+        patch("custom_components.nuheat_connect.migration.restore_registry_snapshots"),
         patch(
-            "custom_components.nuheat.migration.validate_registry_snapshots",
+            "custom_components.nuheat_connect.migration.validate_registry_snapshots",
             validation,
         ),
-        patch("custom_components.nuheat.migration._create_repair_issue") as issue,
+        patch(
+            "custom_components.nuheat_connect.migration._create_repair_issue"
+        ) as issue,
     ):
         assert not await rollback_migration_plan(hass, plan)
     issue.assert_called_once()
@@ -1690,7 +1711,9 @@ async def test_resume_cleanup_markers_and_retry_paths(hass: HomeAssistant) -> No
         version=3,
     )
     pending.add_to_hass(hass)
-    with patch("custom_components.nuheat.migration._create_repair_issue") as issue:
+    with patch(
+        "custom_components.nuheat_connect.migration._create_repair_issue"
+    ) as issue:
         await async_resume_migration_cleanup(hass, anchor)
     issue.assert_called_once()
 
@@ -1702,7 +1725,9 @@ async def test_resume_cleanup_markers_and_retry_paths(hass: HomeAssistant) -> No
             CONF_MIGRATION_VALIDATED_SERIALS: "bad",
         },
     )
-    with patch("custom_components.nuheat.migration._create_repair_issue") as issue:
+    with patch(
+        "custom_components.nuheat_connect.migration._create_repair_issue"
+    ) as issue:
         await async_resume_migration_cleanup(hass, anchor)
     issue.assert_called_once()
 
@@ -1720,13 +1745,13 @@ async def test_resume_cleanup_markers_and_retry_paths(hass: HomeAssistant) -> No
     legacy = add_legacy_entry(hass, "A")
     with (
         patch(
-            "custom_components.nuheat.migration.build_registry_snapshots",
+            "custom_components.nuheat_connect.migration.build_registry_snapshots",
             return_value=((), ()),
         ) as build,
         patch(
-            "custom_components.nuheat.migration.transfer_registry_ownership"
+            "custom_components.nuheat_connect.migration.transfer_registry_ownership"
         ) as transfer,
-        patch("custom_components.nuheat.migration.verify_registry_ownership"),
+        patch("custom_components.nuheat_connect.migration.verify_registry_ownership"),
         patch.object(hass.config_entries, "async_remove", AsyncMock()),
     ):
         await async_resume_migration_cleanup(hass, anchor)
@@ -1743,7 +1768,9 @@ async def test_resume_cleanup_markers_and_retry_paths(hass: HomeAssistant) -> No
         },
     )
     anchor.runtime_data = SimpleNamespace(coordinator=SimpleNamespace(data={}))
-    with patch("custom_components.nuheat.migration._create_repair_issue") as issue:
+    with patch(
+        "custom_components.nuheat_connect.migration._create_repair_issue"
+    ) as issue:
         await async_resume_migration_cleanup(hass, anchor)
     issue.assert_called_once()
 
@@ -1758,7 +1785,7 @@ async def test_restart_after_anchor_conversion_resumes_cleanup(
     entries, records, plan = build_three_entry_plan(hass)
     with (
         patch(
-            "custom_components.nuheat.migration._restart_anchor",
+            "custom_components.nuheat_connect.migration._restart_anchor",
             AsyncMock(side_effect=KeyboardInterrupt),
         ),
         pytest.raises(KeyboardInterrupt),
@@ -1796,10 +1823,12 @@ async def test_retry_after_successful_rollback_completes(
     entries, records, plan = build_three_entry_plan(hass)
     with (
         patch(
-            "custom_components.nuheat.migration._restart_anchor",
+            "custom_components.nuheat_connect.migration._restart_anchor",
             AsyncMock(side_effect=RuntimeError("synthetic first-attempt failure")),
         ),
-        patch("custom_components.nuheat.migration.verify_migration_plan_result"),
+        patch(
+            "custom_components.nuheat_connect.migration.verify_migration_plan_result"
+        ),
         pytest.raises(MigrationExecutionError),
     ):
         await execute_migration_plan(hass, plan, oauth_data=oauth_data())
@@ -1812,8 +1841,12 @@ async def test_retry_after_successful_rollback_completes(
         thermostats=[thermostat(serial) for serial in plan.validated_serials],
     )
     with (
-        patch("custom_components.nuheat.migration._restart_anchor", AsyncMock()),
-        patch("custom_components.nuheat.migration.verify_migration_plan_result"),
+        patch(
+            "custom_components.nuheat_connect.migration._restart_anchor", AsyncMock()
+        ),
+        patch(
+            "custom_components.nuheat_connect.migration.verify_migration_plan_result"
+        ),
     ):
         result = await execute_migration_plan(hass, retry_plan, oauth_data=oauth_data())
 
@@ -1831,7 +1864,7 @@ async def test_unexpected_migration_failure_is_translated(
     """Test an unexpected migration failure produces a stable flow error."""
     entry = add_legacy_entry(hass, "ABC123")
     with patch(
-        "custom_components.nuheat.config_flow.async_consolidate_legacy_entries",
+        "custom_components.nuheat_connect.config_flow.async_consolidate_legacy_entries",
         AsyncMock(side_effect=RuntimeError("synthetic migration failure")),
     ):
         result = await run_migration_flow(

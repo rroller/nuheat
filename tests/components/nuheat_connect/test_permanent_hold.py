@@ -24,13 +24,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from custom_components.nuheat.climate import NuHeatClimateEntity
-from custom_components.nuheat.const import (
+from custom_components.nuheat_connect.climate import NuHeatClimateEntity
+from custom_components.nuheat_connect.const import (
     PRESET_PERMANENT_HOLD,
     PRESET_RUN,
     PRESET_TEMPORARY_HOLD,
 )
-from custom_components.nuheat.coordinator import NuHeatCoordinator
+from custom_components.nuheat_connect.coordinator import NuHeatCoordinator
 
 from .control_helpers import advance
 from .test_integration import add_entity_state, coordinator_with, thermostat
@@ -270,7 +270,7 @@ async def test_real_client_and_entity_complete_four_control_roundtrip(
         base_url=str(server.make_url("/")),
         include_schedule_details=True,
     )
-    entry = MockConfigEntry(domain="nuheat", data={})
+    entry = MockConfigEntry(domain="nuheat_connect", data={})
     entry.add_to_hass(hass)
     entry.mock_state(hass, ConfigEntryState.SETUP_IN_PROGRESS)
     coordinator = NuHeatCoordinator(hass, entry, client)

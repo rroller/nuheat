@@ -24,9 +24,9 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later
 
-from custom_components.nuheat import climate
-from custom_components.nuheat.climate import NuHeatClimateEntity
-from custom_components.nuheat.coordinator import NuHeatCoordinator
+from custom_components.nuheat_connect import climate
+from custom_components.nuheat_connect.climate import NuHeatClimateEntity
+from custom_components.nuheat_connect.coordinator import NuHeatCoordinator
 
 from .control_helpers import CONTROLS, advance, command
 from .helpers import FakeOAuthImplementation, complete_oauth_flow, jwt_access_token
@@ -51,7 +51,7 @@ async def test_permission_failure_during_reauth_keeps_entry_and_registries(
 ) -> None:
     """Permission failure during reauth keeps entry and registries."""
     entry = MockConfigEntry(
-        domain="nuheat",
+        domain="nuheat_connect",
         version=3,
         unique_id=ACCOUNT_SUBJECT,
         data={**oauth_data(), "auth_implementation": provider},
@@ -63,7 +63,7 @@ async def test_permission_failure_during_reauth_keeps_entry_and_registries(
     devices = deepcopy(list(device_registry.devices))
     original = deepcopy(dict(entry.data))
     with patch(
-        "custom_components.nuheat.config_flow.NuHeatClient.get_account",
+        "custom_components.nuheat_connect.config_flow.NuHeatClient.get_account",
         AsyncMock(side_effect=NuHeatPermissionError("synthetic", status=403)),
     ):
         result = await complete_oauth_flow(
@@ -75,7 +75,7 @@ async def test_permission_failure_during_reauth_keeps_entry_and_registries(
         )
     assert result["reason"] == "permission_denied"
     assert dict(entry.data) == original and entry.options == {"synthetic": "kept"}
-    assert list(hass.config_entries.async_entries("nuheat")) == [entry]
+    assert list(hass.config_entries.async_entries("nuheat_connect")) == [entry]
     assert dict(entity_registry.entities) == entities
     assert list(device_registry.devices) == devices
 
@@ -102,7 +102,7 @@ async def test_startup_failures_preserve_entry_and_retry(
 ) -> None:
     """Startup failures retain the existing entry for a later retry."""
     entry = MockConfigEntry(
-        domain="nuheat",
+        domain="nuheat_connect",
         version=3,
         unique_id="synthetic-account-subject",
         data={
@@ -120,16 +120,18 @@ async def test_startup_failures_preserve_entry_and_retry(
 
     with (
         patch(
-            "custom_components.nuheat.async_get_config_entry_implementation",
+            "custom_components.nuheat_connect.async_get_config_entry_implementation",
             AsyncMock(return_value=FakeOAuthImplementation()),
         ),
-        patch("custom_components.nuheat.timeout", lambda _: asyncio.timeout(0.01)),
         patch(
-            "custom_components.nuheat.NuHeatClient.list_thermostats",
+            "custom_components.nuheat_connect.timeout", lambda _: asyncio.timeout(0.01)
+        ),
+        patch(
+            "custom_components.nuheat_connect.NuHeatClient.list_thermostats",
             AsyncMock(side_effect=error),
         ),
         patch(
-            "custom_components.nuheat.OAuth2Session.async_ensure_token_valid",
+            "custom_components.nuheat_connect.OAuth2Session.async_ensure_token_valid",
             AsyncMock(side_effect=token_effect),
         ),
     ):

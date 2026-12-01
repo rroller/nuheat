@@ -28,8 +28,8 @@ from homeassistant.util.unit_system import (
     UnitSystem,
 )
 
-from custom_components.nuheat.climate import NuHeatClimateEntity
-from custom_components.nuheat.const import (
+from custom_components.nuheat_connect.climate import NuHeatClimateEntity
+from custom_components.nuheat_connect.const import (
     PRESET_PERMANENT_HOLD,
     PRESET_RUN,
     PRESET_TEMPORARY_HOLD,
@@ -53,7 +53,7 @@ async def mock_account(
 ) -> AsyncGenerator[tuple[MockConfigEntry, AsyncMock]]:
     """Use the real setup and climate platform with mocked cloud access."""
     entry = MockConfigEntry(
-        domain="nuheat", version=3, unique_id=ACCOUNT_SUBJECT, data=oauth_data()
+        domain="nuheat_connect", version=3, unique_id=ACCOUNT_SUBJECT, data=oauth_data()
     )
     entry.add_to_hass(hass)
     api = AsyncMock()
@@ -61,11 +61,13 @@ async def mock_account(
     api.list_thermostats.return_value = [permanent()]
     with (
         patch(
-            "custom_components.nuheat.async_get_config_entry_implementation",
+            "custom_components.nuheat_connect.async_get_config_entry_implementation",
             return_value=FakeOAuthImplementation(),
         ),
-        patch("custom_components.nuheat.OAuth2Session.async_ensure_token_valid"),
-        patch("custom_components.nuheat.NuHeatClient", return_value=api),
+        patch(
+            "custom_components.nuheat_connect.OAuth2Session.async_ensure_token_valid"
+        ),
+        patch("custom_components.nuheat_connect.NuHeatClient", return_value=api),
     ):
         yield entry, api
 
@@ -94,7 +96,9 @@ async def test_framework_units(
     hass.config.units = units
     entry, api = mock_account
     assert await hass.config_entries.async_setup(entry.entry_id)
-    entity_id = entity_registry.async_get_entity_id("climate", "nuheat", "ABC123")
+    entity_id = entity_registry.async_get_entity_id(
+        "climate", "nuheat_connect", "ABC123"
+    )
     assert entity_id is not None
     state = hass.states.get(entity_id)
     assert state is not None
@@ -120,7 +124,7 @@ async def test_framework_units(
     api.set_target_temperature.assert_awaited_once_with(
         "ABC123", pytest.approx(native_target), mode=ScheduleMode.PERMANENT_HOLD
     )
-    assert not hass.services.has_service("nuheat", "set_temporary_hold")
+    assert not hass.services.has_service("nuheat_connect", "set_temporary_hold")
     await hass.services.async_call(
         "climate",
         "set_hvac_mode",
@@ -148,20 +152,28 @@ async def test_initial_entities_only(
     entry, api = mock_account
     api.list_thermostats.return_value = [permanent(), thermostat("XYZ789")]
     assert await hass.config_entries.async_setup(entry.entry_id)
-    original_id = entity_registry.async_get_entity_id("climate", "nuheat", "ABC123")
-    missing_id = entity_registry.async_get_entity_id("climate", "nuheat", "XYZ789")
+    original_id = entity_registry.async_get_entity_id(
+        "climate", "nuheat_connect", "ABC123"
+    )
+    missing_id = entity_registry.async_get_entity_id(
+        "climate", "nuheat_connect", "XYZ789"
+    )
     assert original_id is not None
     assert missing_id is not None
     api.list_thermostats.return_value = [permanent(), thermostat("NEW456")]
     await advance(hass, freezer, SCAN_INTERVAL.total_seconds())
-    assert entity_registry.async_get_entity_id("climate", "nuheat", "NEW456") is None
+    assert (
+        entity_registry.async_get_entity_id("climate", "nuheat_connect", "NEW456")
+        is None
+    )
     assert hass.states.get(missing_id).state == "unavailable"
     assert await hass.config_entries.async_reload(entry.entry_id)
     assert (
-        entity_registry.async_get_entity_id("climate", "nuheat", "NEW456") is not None
+        entity_registry.async_get_entity_id("climate", "nuheat_connect", "NEW456")
+        is not None
     )
     assert (
-        entity_registry.async_get_entity_id("climate", "nuheat", "ABC123")
+        entity_registry.async_get_entity_id("climate", "nuheat_connect", "ABC123")
         == original_id
     )
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -334,7 +346,7 @@ async def test_command_target_expires_without_renewal(hass: HomeAssistant) -> No
     """Repeated Hold commands cannot keep a stale target alive indefinitely."""
     coordinator, api, _ = await coordinator_with(hass, permanent())
     entity = NuHeatClimateEntity(coordinator, "ABC123")
-    with patch("custom_components.nuheat.climate.monotonic") as clock:
+    with patch("custom_components.nuheat_connect.climate.monotonic") as clock:
         clock.return_value = 100
         await entity.async_set_temperature(temperature=24)
         clock.return_value = 125
@@ -353,7 +365,7 @@ async def test_expired_target_requires_new_sample(
     """Expiry accepts newer external targets, but not the pre-write sample."""
     coordinator, api, _ = await coordinator_with(hass, permanent())
     entity = NuHeatClimateEntity(coordinator, "ABC123")
-    with patch("custom_components.nuheat.climate.monotonic") as clock:
+    with patch("custom_components.nuheat_connect.climate.monotonic") as clock:
         clock.return_value = 100
         await entity.async_set_temperature(temperature=24)
         clock.return_value = 131

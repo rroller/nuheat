@@ -95,7 +95,7 @@ async def complete_oauth_flow(
     ):
         if entry is None:
             result = await hass.config_entries.flow.async_init(
-                "nuheat", context={"source": config_entries.SOURCE_USER}
+                "nuheat_connect", context={"source": config_entries.SOURCE_USER}
             )
         else:
             result = await entry.start_reauth_flow(hass)
